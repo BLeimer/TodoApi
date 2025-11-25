@@ -8,7 +8,8 @@ namespace Todo.Server.Profiles
     {
         public UserProfile()
         {
-            CreateMap<UserDto, User>().ReverseMap();
+            CreateMap<UserDtoResponse, User>().ReverseMap();
+            CreateMap<UserDtoRequest, User>().ReverseMap();
         }
     }
 }

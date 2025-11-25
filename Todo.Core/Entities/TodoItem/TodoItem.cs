@@ -17,5 +17,9 @@ namespace Todo.Core.Entities.TodoItems
         public Status Status { get; set; }
         public int UserId { get; set; }
         public User User { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
+        public bool IsDeleted { get; set; }
+        public DateTime? DeletedAt { get; set; }
     }
 }

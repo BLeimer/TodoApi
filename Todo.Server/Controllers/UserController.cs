@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Runtime.Intrinsics.Arm;
@@ -37,19 +38,22 @@ namespace Todo.Server.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(UserDto dto)
+        public async Task<IActionResult> Create(UserDtoResponse dto)
         {
             var item = _mapper.Map<User>(dto);
-
             item.Password = HashPassword(item.Password);
 
             await _service.AddAsync(item);
-            return CreatedAtAction(nameof(GetById), new { id = item.Id }, item);
+
+            var userRequest = _mapper.Map<UserDtoRequest>(item);
+
+            return CreatedAtAction(nameof(GetById), new { id = item.Id }, userRequest);
         }
 
         [HttpPut("{id:int}")]
-        public async Task<IActionResult> Update(int id, User item)
+        public async Task<IActionResult> Update(int id, UserDtoResponse dto)
         {
+            var item = _mapper.Map<User>(dto);
             if (id != item.Id) return BadRequest();
             await _service.UpdateAsync(item);
             return NoContent();
