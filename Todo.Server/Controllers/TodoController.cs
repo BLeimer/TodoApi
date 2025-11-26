@@ -4,11 +4,13 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using Todo.Core.Entities.TodoItems;
+using Todo.Core.Enum;
 
 namespace Todo.Server.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class TodoController : ControllerBase
     {
         private readonly ITodoItemService _service;
@@ -20,55 +22,132 @@ namespace Todo.Server.Controllers
             _mapper = mapper;
         }
 
-        [Authorize]
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
-            return Ok(await _service.GetAllAsync());
+            int userId = GetAuthenticatedUserId();
+
+            var items = await _service.GetAllAsync();
+            var filtered = items.Where(t => t.UserId == userId);
+
+            return Ok(filtered);
         }
 
-        [Authorize]
+
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id)
         {
+            int userId = GetAuthenticatedUserId();
+
             var item = await _service.GetByIdAsync(id);
-            if (item == null)
-                return NotFound();
+
+            if (item == null || item.UserId != userId)
+                return Forbid(); 
 
             return Ok(item);
         }
 
-        [Authorize]
+
         [HttpPost]
-        public async Task<IActionResult> Create(TodoItemDto dto)
+        public async Task<IActionResult> Create(TodoItemDtoResponse dto)
         {
-            var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier).Value);
+            int userId = GetAuthenticatedUserId();
 
             var item = _mapper.Map<TodoItem>(dto);
             item.Date = DateTime.Now;
             item.Status = Core.Enum.Status.Pending;
-            item.UserId = userId;
-
-
-            
+            item.UserId = userId;        
 
             await _service.AddAsync(item);
-            return CreatedAtAction(nameof(GetById), new { id = item.Id }, item);
+
+            var itemRequest = _mapper.Map<TodoItemDtoRequest>(item);
+
+            return CreatedAtAction(nameof(GetById), new { id = item.Id }, itemRequest);
         }
 
+
         [HttpPut("{id:int}")]
-        public async Task<IActionResult> Update(int id, TodoItem item)
+        public async Task<IActionResult> Update(int id, TodoItemDtoResponse dto)
         {
-            if (id != item.Id) return BadRequest();
+            int userId = GetAuthenticatedUserId();
+
+            var item = await _service.GetByIdAsync(id);
+            if (item == null) return NotFound();
+
+            // Validar dueño del item
+            if (item.UserId != userId) return Forbid();
+
+            // Actualizar solo los campos editables
+            item.Description = dto.Description;
+
             await _service.UpdateAsync(item);
-            return NoContent();
+
+            var itemResponse = _mapper.Map<TodoItemDtoRequest>(item);
+            return Ok(itemResponse);
         }
+
 
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {
+            int userId = GetAuthenticatedUserId();
+
+            var item = await _service.GetByIdAsync(id);
+
+            if (item == null) return NotFound();
+
+            bool isOwner = item.UserId == userId;
+            if (!isOwner)
+                return Forbid();
+
             await _service.DeleteAsync(id);
-            return NoContent();
+            return Ok("Item eliminado");
         }
+
+
+        [HttpPost("/update-status/{id}")]
+        public async Task<IActionResult> UpdateStatus(int id)
+        {
+            if (id <= 0) return BadRequest("Id inválido");
+
+            int userId = GetAuthenticatedUserId();
+
+            var todoItem = await _service.GetByIdAsync(id);
+
+            if (todoItem == null || todoItem.UserId != userId)
+                return Forbid();
+
+            todoItem.Status = Status.Completed;
+
+
+            await _service.UpdateAsync(todoItem);
+            return Ok("Estado actualizado");
+        }
+
+        [HttpPost("/delete-item/{id}")]
+        public async Task<IActionResult> deleteItem(int id)
+        {
+            if (id <= 0) return BadRequest("Id inválido");
+
+            int userId = GetAuthenticatedUserId();
+
+            var todoItem = await _service.GetByIdAsync(id);
+
+            if (todoItem == null || todoItem.UserId != userId)
+                return Forbid();
+
+            todoItem.Status = Status.Deleted;
+
+
+            await _service.UpdateAsync(todoItem);
+            return Ok("Item eliminado");
+        }
+
+        private int GetAuthenticatedUserId()
+        {
+            return int.Parse(User.FindFirst("userId")!.Value);
+        }
+
     }
+
 }

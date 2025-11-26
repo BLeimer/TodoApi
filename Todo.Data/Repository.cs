@@ -20,8 +20,20 @@ namespace Todo.Data
 
         public async Task<IEnumerable<TEntity>> GetAllAsync()
         {
-            return await _context.Set<TEntity>().ToListAsync();
+            var query = _context.Set<TEntity>().AsQueryable();
+
+            var propIsDeleted = typeof(TEntity).GetProperty("IsDeleted");
+
+            if (propIsDeleted != null)
+            {
+                query = query.Where(e =>
+                    EF.Property<bool>(e, "IsDeleted") == false
+                );
+            }
+
+            return await query.ToListAsync();
         }
+
 
         public async Task<TEntity?> GetByIdAsync(int id)
         {
@@ -36,20 +48,40 @@ namespace Todo.Data
 
         public async Task UpdateAsync(TEntity item)
         {
+            var propUpdatedAt = typeof(TEntity).GetProperty("UpdatedAt");
+
+            if (propUpdatedAt != null)
+                propUpdatedAt.SetValue(item, DateTime.UtcNow);
+
             _context.Set<TEntity>().Update(item);
             await _context.SaveChangesAsync();
         }
 
+
         public async Task DeleteAsync(int id)
         {
-            var item = await _context.Set<TEntity>().FindAsync(id);
+            var entity = await _context.Set<TEntity>().FindAsync(id);
 
-            if (item != null)
+            if (entity == null) return;
+
+            var propIsDeleted = typeof(TEntity).GetProperty("IsDeleted");
+            var propDeletedAt = typeof(TEntity).GetProperty("DeletedAt");
+
+            if (propIsDeleted != null && propDeletedAt != null)
             {
-                _context.Set<TEntity>().Remove(item);
-                await _context.SaveChangesAsync();
+                propIsDeleted.SetValue(entity, true);
+                propDeletedAt.SetValue(entity, DateTime.UtcNow);
+
+                _context.Set<TEntity>().Update(entity);
             }
+            else
+            {
+                _context.Set<TEntity>().Remove(entity);
+            }
+
+            await _context.SaveChangesAsync();
         }
+
     }
 }
 

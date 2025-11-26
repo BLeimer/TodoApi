@@ -7,7 +7,8 @@ namespace Todo.Server.Profiles
     {
         public TodoItemProfile()
         {
-            CreateMap<TodoItemDto, TodoItem>().ReverseMap();
+            CreateMap<TodoItemDtoResponse, TodoItem>().ReverseMap();
+            CreateMap<TodoItemDtoRequest, TodoItem>().ReverseMap();
         }
     }
 }

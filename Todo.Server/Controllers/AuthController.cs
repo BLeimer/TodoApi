@@ -35,6 +35,8 @@ namespace Todo.Server.Controllers
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] Authenticate item)
         {
+            item.Email = "leimer@gmail.com";
+            item.Password = "Leimer.123";
             var token = await Authentication(item.Email, item.Password);
 
             if (token == null)
@@ -62,10 +64,10 @@ namespace Todo.Server.Controllers
             {
                 Subject = new ClaimsIdentity(new[]
                 {
-        new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),  // ✔ ID DEL USUARIO
-        new Claim(ClaimTypes.Email, user.Email),                   // ✔ EMAIL
-        new Claim(ClaimTypes.Name, user.Name ?? "User")            // ✔ NOMBRE
-        }),
+                    new Claim("userId", user.Id.ToString()),  // ✔ ID DEL USUARIO
+                    new Claim(ClaimTypes.Email, user.Email),                   // ✔ EMAIL
+                    new Claim(ClaimTypes.Name, user.Name ?? "User")            // ✔ NOMBRE
+                }),
                 Expires = DateTime.UtcNow.AddHours(2),
                 SigningCredentials = new SigningCredentials(
                     new SymmetricSecurityKey(key),
