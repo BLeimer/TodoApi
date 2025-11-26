@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Todo.Core.Entities.Categories;
 using Todo.Core.Entities.TodoItems;
 using Todo.Core.Entities.Users;
 
@@ -14,6 +15,7 @@ namespace Todo.Data
         }
         public DbSet<TodoItem> TodoItems { get; set; }
         public DbSet<User> User { get; set; }
+        public DbSet<Category> Category { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -40,6 +42,16 @@ namespace Todo.Data
                 .Property(t => t.Status)
                     .HasColumnName("Status");
 
+            modelBuilder.Entity<TodoItem>()
+                .Property(t => t.CategoryId)
+                    .HasColumnName("IdCategoria");
+
+            modelBuilder.Entity<TodoItem>()
+                    .HasOne(t => t.Category)
+                    .WithMany(t => t.TodoItems)
+                    .HasForeignKey(t => t.CategoryId)
+                    .IsRequired(false);
+
 
             //User
             modelBuilder.Entity<User>()
@@ -63,6 +75,20 @@ namespace Todo.Data
                 .WithOne(t => t.User)
                 .HasForeignKey(t => t.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+
+            //Category
+            modelBuilder.Entity<Category>()
+               .ToTable("Categorias")
+               .HasKey(c => c.Id);
+
+            modelBuilder.Entity<Category>()
+               .Property(c => c.Id)
+                   .HasColumnName("Id");
+
+            modelBuilder.Entity<Category>()
+                .Property(c => c.Name)
+                    .HasColumnName("Nombre");
 
         }
     }

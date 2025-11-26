@@ -9,8 +9,8 @@ namespace Todo.Core.Entities.TodoItems
 {
     public class TodoItemDtoResponse
     {
-
         public string Description { get; set; } = string.Empty;
+        public int CategoryId { get; set; }
     }
 
     public class TodoItemDtoRequest
@@ -19,5 +19,6 @@ namespace Todo.Core.Entities.TodoItems
         public string Description { get; set; } = string.Empty;
         public Status Status { get; set; }
         public int UserId { get; set; }
+        public int CategoryId { get; set; }
     }
 }

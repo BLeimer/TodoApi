@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Todo.Core.Enum;
+using Todo.Core.Entities.Categories;
 using Todo.Core.Entities.Users;
+using Todo.Core.Enum;
 
 
 namespace Todo.Core.Entities.TodoItems
@@ -21,5 +22,8 @@ namespace Todo.Core.Entities.TodoItems
         public DateTime? UpdatedAt { get; set; }
         public bool IsDeleted { get; set; }
         public DateTime? DeletedAt { get; set; }
+        public int? CategoryId { get; set; }
+        public Category Category { get; set; }
+
     }
 }
